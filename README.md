@@ -27,10 +27,8 @@ TikTok Studio's own scheduler.
 
 Pushing to `main` deploys via GitHub Actions (`.github/workflows/deploy.yml`) with the Vercel CLI.
 
-Repository **secrets**: `VERCEL_TOKEN`, `SUPABASE_SECRET_KEY`, `APP_PASSWORD`, `SESSION_SECRET`,
-`CRON_SECRET`, `META_APP_SECRET`.
-Repository **variables**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `META_APP_ID`,
-optionally `META_LOGIN_CONFIG_ID`.
+Repository **secrets**: `VERCEL_TOKEN`, `SUPABASE_SECRET_KEY`, `APP_PASSWORD`, `META_APP_SECRET`.
+Public values (Supabase URL, publishable key, Meta App ID) are set in the workflow file itself.
 
 See `docs/meta-setup.md` for creating the Meta app.
 

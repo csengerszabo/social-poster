@@ -12,8 +12,8 @@ export const env = {
   get metaConfigId() { return process.env.META_LOGIN_CONFIG_ID || ""; },
   get graphVersion() { return process.env.META_GRAPH_VERSION || "v26.0"; },
   get appPassword() { return req("APP_PASSWORD"); },
-  get sessionSecret() { return req("SESSION_SECRET"); },
-  get cronSecret() { return req("CRON_SECRET"); },
+  /** Falls back to a value derived from two other secrets, so one less secret has to be configured. */
+  get sessionSecret() { return process.env.SESSION_SECRET || `${req("SUPABASE_SECRET_KEY")}|${req("APP_PASSWORD")}`; },
   get timezone() { return process.env.APP_TIMEZONE || "Europe/Budapest"; },
   get appUrl() {
     if (process.env.APP_URL) return process.env.APP_URL.replace(/\/$/, "");

@@ -38,11 +38,6 @@ export async function checkPassword(input: string): Promise<boolean> {
   return safeEqual(a, b);
 }
 
-export function isCronAuthorized(req: Request): boolean {
-  const header = req.headers.get("authorization") || "";
-  return safeEqual(header, `Bearer ${env.cronSecret}`);
-}
-
 export const sessionCookieOptions = {
   httpOnly: true, secure: true, sameSite: "lax" as const, path: "/", maxAge: MAX_AGE_S,
 };
