@@ -1,0 +1,57 @@
+name: Deploy to Vercel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check required secrets
+        run: |
+          missing=""
+          for s in VERCEL_TOKEN SUPABASE_SECRET_KEY APP_PASSWORD SESSION_SECRET CRON_SECRET; do
+            if [ -z "${!s}" ]; then missing="$missing $s"; fi
+          done
+          if [ -n "$missing" ]; then echo "::error::Missing GitHub secrets:$missing"; exit 1; fi
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+      - name: Deploy
+        run: |
+          args=()
+          for k in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; do
+            if [ -n "${!k}" ]; then args+=(--build-env "$k=${!k}"); fi
+          done
+          for k in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY SUPABASE_SECRET_KEY APP_PASSWORD \
+                   SESSION_SECRET CRON_SECRET META_APP_ID META_APP_SECRET META_LOGIN_CONFIG_ID APP_TIMEZONE; do
+            if [ -n "${!k}" ]; then args+=(--env "$k=${!k}"); fi
+          done
+          vercel deploy --prod --yes --token "$VERCEL_TOKEN" "${args[@]}"
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          META_APP_ID: ${{ vars.META_APP_ID }}
+          META_LOGIN_CONFIG_ID: ${{ vars.META_LOGIN_CONFIG_ID }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+          APP_TIMEZONE: Europe/Budapest
