@@ -1,8 +1,7 @@
 name: Deploy to Vercel
 
+# Manual only: the app is deployed with the Vercel CLI. Add the secrets below to use this instead.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
