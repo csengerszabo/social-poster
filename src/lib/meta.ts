@@ -1,4 +1,5 @@
 import { env } from "./env";
+import { config } from "./settings";
 import type { Account, Post } from "./db";
 
 /** Thin wrapper around the Meta Graph API. */
@@ -61,25 +62,35 @@ export function redirectUri(): string {
   return `${env.appUrl}/api/meta/callback`;
 }
 
-export function loginUrl(state: string): string {
+export async function metaCreds() {
+  const id = await config("meta_app_id", "META_APP_ID");
+  const secret = await config("meta_app_secret", "META_APP_SECRET");
+  const configId = await config("meta_config_id", "META_LOGIN_CONFIG_ID");
+  if (!id || !secret) throw new GraphError("Meta app isn't set up yet (Settings > Developer apps).");
+  return { id, secret, configId };
+}
+
+export async function loginUrl(state: string): Promise<string> {
+  const c = await metaCreds();
   const qs = new URLSearchParams({
-    client_id: env.metaAppId,
+    client_id: c.id,
     redirect_uri: redirectUri(),
     state,
     response_type: "code",
   });
-  if (env.metaConfigId) qs.set("config_id", env.metaConfigId);
+  if (c.configId) qs.set("config_id", c.configId);
   else qs.set("scope", META_SCOPES.join(","));
   return `https://www.facebook.com/${env.graphVersion}/dialog/oauth?${qs}`;
 }
 
 export async function exchangeCode(code: string): Promise<string> {
+  const c = await metaCreds();
   const short = await graph<{ access_token: string }>("oauth/access_token", {
-    params: { client_id: env.metaAppId, client_secret: env.metaAppSecret, redirect_uri: redirectUri(), code },
+    params: { client_id: c.id, client_secret: c.secret, redirect_uri: redirectUri(), code },
   });
   const long = await graph<{ access_token: string }>("oauth/access_token", {
     params: {
-      grant_type: "fb_exchange_token", client_id: env.metaAppId, client_secret: env.metaAppSecret,
+      grant_type: "fb_exchange_token", client_id: c.id, client_secret: c.secret,
       fb_exchange_token: short.access_token,
     },
   });

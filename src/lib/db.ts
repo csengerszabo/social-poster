@@ -13,7 +13,7 @@ export function db(): SupabaseClient {
   return client;
 }
 
-export type Network = "instagram" | "facebook";
+export type Network = "instagram" | "facebook" | "linkedin";
 export type PostType = "REELS" | "FEED" | "CAROUSEL" | "STORIES" | "TEXT";
 export type PostStatus = "draft" | "scheduled" | "processing" | "published" | "failed";
 
@@ -21,7 +21,7 @@ export interface MediaItem { path: string; url: string; kind: "image" | "video";
 
 export interface Account {
   id: string; network: Network; remote_id: string; name: string; username: string | null;
-  picture_url: string | null; page_id: string | null; access_token: string;
+  picture_url: string | null; page_id: string | null; access_token: string; token_expires_at: string | null;
   connected_at: string; updated_at: string;
 }
 
@@ -35,6 +35,6 @@ export interface Post {
 }
 
 /** Account fields that are safe to send to the browser (no token). */
-export const PUBLIC_ACCOUNT_FIELDS = "id,network,remote_id,name,username,picture_url,connected_at";
+export const PUBLIC_ACCOUNT_FIELDS = "id,network,remote_id,name,username,picture_url,connected_at,token_expires_at";
 
 export const MEDIA_BUCKET_NAME = "media";

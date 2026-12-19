@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth";
 
 // Everything is behind the password, except login, the cron endpoints (secret-protected) and static files.
-const PUBLIC = [/^\/login/, /^\/api\/auth\/login/, /^\/api\/cron\//, /^\/privacy/];
+const PUBLIC = [/^\/login/, /^\/api\/auth\/login/, /^\/api\/cron\//, /^\/api\/mcp\//, /^\/privacy/];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

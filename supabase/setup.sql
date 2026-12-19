@@ -91,3 +91,5 @@ end $$;
 insert into storage.buckets (id, name, public)
 values ('media', 'media', true)
 on conflict (id) do nothing;
+
+-- Later additions (LinkedIn + settings) are in 002_linkedin_and_settings.sql; run it too.

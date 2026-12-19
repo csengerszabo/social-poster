@@ -1,6 +1,6 @@
 import { db, PUBLIC_ACCOUNT_FIELDS, type Post } from "./db";
 
-export interface AccountLite { id: string; network: "instagram" | "facebook"; name: string; username: string | null; picture_url: string | null; connected_at: string }
+export interface AccountLite { id: string; network: "instagram" | "facebook" | "linkedin"; token_expires_at: string | null; name: string; username: string | null; picture_url: string | null; connected_at: string }
 
 export async function listAccounts(): Promise<AccountLite[]> {
   const { data } = await db().from("accounts").select(PUBLIC_ACCOUNT_FIELDS).order("network", { ascending: false });

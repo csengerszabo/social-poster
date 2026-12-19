@@ -3,10 +3,11 @@
 import { createClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { PUBLIC_SUPABASE_KEY, PUBLIC_SUPABASE_URL } from "@/lib/env";
 
 type Kind = "image" | "video";
 interface MediaItem { path: string; url: string; kind: Kind }
-interface AccountLite { id: string; network: "instagram" | "facebook"; name: string; username: string | null }
+interface AccountLite { id: string; network: "instagram" | "facebook" | "linkedin"; name: string; username: string | null }
 type PostType = "REELS" | "FEED" | "CAROUSEL" | "STORIES" | "TEXT";
 
 export interface PostFormInitial {
@@ -31,7 +32,7 @@ const TYPE_LABEL: Record<PostType, string> = {
 let supa: ReturnType<typeof createClient> | null = null;
 function storage() {
   if (!supa) {
-    supa = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    supa = createClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_KEY, {
       auth: { persistSession: false },
     });
   }
@@ -69,7 +70,7 @@ export default function PostForm({ accounts, initial, editing }: { accounts: Acc
 
   const selected = accounts.filter((a) => accountIds.includes(a.id));
   const hasIg = selected.some((a) => a.network === "instagram");
-  const hasFb = selected.some((a) => a.network === "facebook");
+  const hasFb = selected.some((a) => a.network !== "instagram");
   const hashtags = (caption.match(/#[\p{L}\p{N}_]+/gu) || []).length;
 
   const types: PostType[] = useMemo(() => (hasIg ? ["REELS", "FEED", "CAROUSEL", "STORIES"] : ["REELS", "FEED", "CAROUSEL", "TEXT"]), [hasIg]);
@@ -153,7 +154,7 @@ export default function PostForm({ accounts, initial, editing }: { accounts: Acc
             <label key={a.id} className="inline">
               <input type="checkbox" disabled={editing} checked={accountIds.includes(a.id)}
                 onChange={(e) => setAccountIds((ids) => (e.target.checked ? [...ids, a.id] : ids.filter((x) => x !== a.id)))} />
-              <span className={`net ${a.network}`}>{a.network === "instagram" ? "IG" : "f"}</span>
+              <span className={`net ${a.network}`}>{({ instagram: "IG", facebook: "f", linkedin: "in" } as Record<string, string>)[a.network]}</span>
               {a.username ? `@${a.username}` : a.name}
             </label>
           ))}
@@ -167,7 +168,7 @@ export default function PostForm({ accounts, initial, editing }: { accounts: Acc
             </label>
           ))}
         </div>
-        {hasFb && hasIg && <p className="muted small">On Facebook, a Reel or carousel goes out as a normal video or photo post.</p>}
+        {hasFb && hasIg && <p className="muted small">On Facebook and LinkedIn, a Reel or carousel goes out as a normal video or photo post.</p>}
 
         {postType !== "TEXT" && (
           <>
@@ -205,7 +206,7 @@ export default function PostForm({ accounts, initial, editing }: { accounts: Acc
 
         {hasFb && hasIg && !editing && (
           <div style={{ marginTop: ".6rem" }}>
-            <label className="inline"><input type="checkbox" checked={customFb} onChange={(e) => setCustomFb(e.target.checked)} /> Different caption for Facebook</label>
+            <label className="inline"><input type="checkbox" checked={customFb} onChange={(e) => setCustomFb(e.target.checked)} /> Different caption for Facebook / LinkedIn</label>
             {customFb && <textarea style={{ marginTop: ".5rem" }} value={fbCaption} onChange={(e) => setFbCaption(e.target.value)} />}
           </div>
         )}

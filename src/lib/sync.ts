@@ -14,7 +14,8 @@ export async function syncAll(): Promise<string[]> {
   for (const a of (accounts || []) as Account[]) {
     try {
       if (a.network === "instagram") notes.push(...(await syncInstagram(a)));
-      else notes.push(...(await syncFacebook(a)));
+      else if (a.network === "facebook") notes.push(...(await syncFacebook(a)));
+      // LinkedIn only shares personal-post stats with approved partners, so there is nothing to sync.
     } catch (e) {
       notes.push(`${a.name}: ${e instanceof Error ? e.message : e}`);
     }

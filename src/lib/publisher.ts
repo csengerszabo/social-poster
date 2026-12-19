@@ -1,5 +1,6 @@
 import { db, MEDIA_BUCKET_NAME, type Account, type Post } from "./db";
 import { GraphError, fbPublish, igContainerStatus, igCreateContainer, igPublish } from "./meta";
+import { linkedinPublish } from "./linkedin";
 
 const MAX_ATTEMPTS = 3;
 const LOCK_MS = 3 * 60_000;
@@ -59,9 +60,9 @@ async function getAccount(id: string): Promise<Account> {
 async function step(post: Post, report: RunReport) {
   const account = await getAccount(post.account_id);
 
-  if (post.network === "facebook") {
+  if (post.network === "facebook" || post.network === "linkedin") {
     report.started++;
-    const r = await fbPublish(account, post);
+    const r = post.network === "facebook" ? await fbPublish(account, post) : await linkedinPublish(account, post);
     if (r.state === "published") await markPublished(post, r.remoteId, r.permalink, report);
     return;
   }

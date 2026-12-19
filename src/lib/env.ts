@@ -1,19 +1,21 @@
-function req(name: string): string {
-  const v = process.env[name];
-  if (!v) throw new Error(`Missing environment variable ${name}`);
-  return v;
-}
+// Public Supabase values (safe to ship in the browser bundle). Env vars override them.
+const DEFAULT_SUPABASE_URL = "https://fwkceocbhkvfaizzykjn.supabase.co";
+const DEFAULT_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cOSCc2p1QoeUzGLAwXzdVA_Hz1s8jQg";
+
+export const PUBLIC_SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || DEFAULT_SUPABASE_URL;
+export const PUBLIC_SUPABASE_KEY =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || DEFAULT_SUPABASE_PUBLISHABLE_KEY;
 
 export const env = {
-  get supabaseUrl() { return req("NEXT_PUBLIC_SUPABASE_URL"); },
-  get supabaseSecretKey() { return req("SUPABASE_SECRET_KEY"); },
-  get metaAppId() { return req("META_APP_ID"); },
-  get metaAppSecret() { return req("META_APP_SECRET"); },
-  get metaConfigId() { return process.env.META_LOGIN_CONFIG_ID || ""; },
+  get supabaseUrl() { return process.env.SUPABASE_URL || PUBLIC_SUPABASE_URL; },
+  /** Accepts the names the Supabase <-> Vercel integration sets, too. */
+  get supabaseSecretKey() {
+    const v = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!v) throw new Error("Missing SUPABASE_SECRET_KEY (connect Supabase to the Vercel project).");
+    return v;
+  },
   get graphVersion() { return process.env.META_GRAPH_VERSION || "v26.0"; },
-  get appPassword() { return req("APP_PASSWORD"); },
-  /** Falls back to a value derived from two other secrets, so one less secret has to be configured. */
-  get sessionSecret() { return process.env.SESSION_SECRET || `${req("SUPABASE_SECRET_KEY")}|${req("APP_PASSWORD")}`; },
+  get linkedinVersion() { return process.env.LINKEDIN_VERSION || "202605"; },
   get timezone() { return process.env.APP_TIMEZONE || "Europe/Budapest"; },
   get appUrl() {
     if (process.env.APP_URL) return process.env.APP_URL.replace(/\/$/, "");
@@ -21,5 +23,3 @@ export const env = {
     return "http://localhost:3000";
   },
 };
-
-

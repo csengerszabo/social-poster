@@ -1,55 +1,120 @@
 import { DisconnectButton, SyncButton } from "@/components/ClientButtons";
 import { env } from "@/lib/env";
+import { META_SCOPES } from "@/lib/meta";
 import { listAccounts } from "@/lib/queries";
+import { getSetting, setSettings } from "@/lib/settings";
 import { formatDateTime } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
+const NET = { instagram: ["IG", "Instagram"], facebook: ["f", "Facebook"], linkedin: ["in", "LinkedIn"] } as const;
+
+async function mcpKey(): Promise<string> {
+  let key = await getSetting("mcp_key");
+  if (!key) {
+    key = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join("");
+    await setSettings({ mcp_key: key });
+  }
+  return key;
+}
+
 export default async function Settings({ searchParams }: { searchParams: Promise<{ connected?: string; error?: string }> }) {
   const { connected, error } = await searchParams;
-  const accounts = await listAccounts();
+  const [accounts, metaId, metaSecret, liId, liSecret, key] = await Promise.all([
+    listAccounts(), getSetting("meta_app_id"), getSetting("meta_app_secret"),
+    getSetting("linkedin_client_id"), getSetting("linkedin_client_secret"), mcpKey(),
+  ]);
+  const metaReady = !!(metaId && metaSecret);
+  const liReady = !!(liId && liSecret);
+  const base = env.appUrl;
+
   return (
     <>
-      <h1>Accounts</h1>
+      <h1>Accounts &amp; setup</h1>
       {connected && <p className="ok">{connected}</p>}
       {error && <p className="error">{error}</p>}
+
       <div className="card">
-        <h2>Instagram and Facebook</h2>
-        <p className="muted small">
-          Log in with the Facebook profile that manages your Page. Instagram comes along automatically if it&apos;s a
-          Business or Creator account linked to that Page. Run this again any time to add accounts or refresh access.
-        </p>
-        <a className="btn primary" href="/api/meta/connect">{accounts.length ? "Reconnect / add accounts" : "Connect with Facebook"}</a>
+        <h2>Connected accounts</h2>
+        {accounts.length === 0 && <p className="muted">None yet.</p>}
         {accounts.length > 0 && (
-          <table style={{ marginTop: "1rem" }}>
+          <table>
             <tbody>
-              {accounts.map((a) => (
-                <tr key={a.id}>
-                  <td style={{ width: 40 }}>{a.picture_url ? <img src={a.picture_url} alt="" className="thumb" style={{ width: 32, height: 32, borderRadius: 999 }} /> : null}</td>
-                  <td>
-                    <div className="row" style={{ gap: ".4rem" }}>
-                      <span className={`net ${a.network}`}>{a.network === "instagram" ? "IG" : "f"}</span>
-                      <strong>{a.username ? `@${a.username}` : a.name}</strong>
-                    </div>
-                    <div className="muted small">Connected {formatDateTime(a.connected_at, env.timezone)}</div>
-                  </td>
-                  <td className="num"><DisconnectButton id={a.id} name={a.username || a.name} /></td>
-                </tr>
-              ))}
+              {accounts.map((a) => {
+                const expires = a.token_expires_at ? new Date(a.token_expires_at) : null;
+                const soon = expires && expires.getTime() - Date.now() < 10 * 86_400_000;
+                return (
+                  <tr key={a.id}>
+                    <td>
+                      <div className="row" style={{ gap: ".4rem" }}>
+                        <span className={`net ${a.network}`}>{NET[a.network][0]}</span>
+                        <strong>{a.username ? `@${a.username}` : a.name}</strong>
+                        <span className="muted small">{NET[a.network][1]}</span>
+                      </div>
+                      <div className="muted small">
+                        Connected {formatDateTime(a.connected_at, env.timezone)}
+                        {expires && <span style={{ color: soon ? "var(--bad)" : undefined }}> · access expires {formatDateTime(expires, env.timezone)}</span>}
+                      </div>
+                    </td>
+                    <td className="num"><DisconnectButton id={a.id} name={a.username || a.name} /></td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}
+        <div className="row" style={{ marginTop: "1rem" }}>
+          {metaReady ? <a className="btn primary" href="/api/meta/connect">Connect Instagram + Facebook Pages</a>
+            : <span className="muted small">Instagram/Facebook: add the Meta app below first.</span>}
+          {liReady ? <a className="btn primary" href="/api/linkedin/connect">Connect LinkedIn</a>
+            : <span className="muted small">LinkedIn: add the LinkedIn app below first.</span>}
+        </div>
+        <p className="muted small">In the Meta window, tick every Page and Instagram account you want (e.g. Nexus and Ryzane).</p>
       </div>
+
+      <div className="card">
+        <h2>Claude connector</h2>
+        <p className="muted small">In claude.ai: Settings &gt; Connectors &gt; Add custom connector. Name it “Social Poster” and paste this URL. Keep it private: anyone with it can schedule posts.</p>
+        <input readOnly value={`${base}/api/mcp/${key}`} style={{ fontFamily: "ui-monospace, monospace", fontSize: ".85rem" }} />
+      </div>
+
+      <div className="card">
+        <h2>Developer apps</h2>
+        <p className="muted small">Paste the IDs and secrets once. Saved secrets aren&apos;t shown again; leave a field empty to keep its current value.</p>
+        <form action="/api/settings" method="post">
+          <div className="grid2">
+            <div>
+              <h2 style={{ marginTop: ".5rem" }}>Meta {metaReady && <span className="badge published">saved</span>}</h2>
+              <label>App ID</label><input name="meta_app_id" placeholder={metaId || ""} />
+              <label>App secret</label><input name="meta_app_secret" type="password" placeholder={metaSecret ? "•••••• saved" : ""} autoComplete="off" />
+              <p className="muted small">Redirect URI: <code>{base}/api/meta/callback</code><br />Privacy policy: <code>{base}/privacy</code></p>
+            </div>
+            <div>
+              <h2 style={{ marginTop: ".5rem" }}>LinkedIn {liReady && <span className="badge published">saved</span>}</h2>
+              <label>Client ID</label><input name="linkedin_client_id" placeholder={liId || ""} />
+              <label>Client secret</label><input name="linkedin_client_secret" type="password" placeholder={liSecret ? "•••••• saved" : ""} autoComplete="off" />
+              <p className="muted small">Redirect URL: <code>{base}/api/linkedin/callback</code></p>
+            </div>
+          </div>
+          <div style={{ marginTop: "1rem" }}><button className="primary" type="submit">Save</button></div>
+        </form>
+        <details className="small muted" style={{ marginTop: ".75rem" }}>
+          <summary>Meta permissions used</summary>
+          <code>{META_SCOPES.join(", ")}</code>
+        </details>
+      </div>
+
       <div className="card">
         <h2>Statistics</h2>
-        <p className="muted small">Stats refresh automatically every morning. You can also pull them now.</p>
+        <p className="muted small">Stats refresh automatically every morning. LinkedIn doesn&apos;t share personal-post stats with tools like this.</p>
         <SyncButton />
       </div>
+
       <div className="card">
         <h2>TikTok</h2>
         <p className="muted small">
-          TikTok only lets approved public apps post publicly, so schedule TikToks in{" "}
-          <a href="https://www.tiktok.com/tiktokstudio/upload" target="_blank" rel="noreferrer">TikTok Studio</a> on desktop (free, up to 10 days ahead).
+          TikTok only lets audited public apps post publicly, so schedule TikToks in{" "}
+          <a href="https://www.tiktok.com/tiktokstudio/upload" target="_blank" rel="noreferrer">TikTok Studio</a> on desktop.
         </p>
       </div>
     </>
