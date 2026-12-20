@@ -53,3 +53,13 @@ cp .env.example .env.local   # fill in
 npm install
 npm run dev
 ```
+
+## Security model
+
+- The app never sees your social passwords or cookies: Meta and LinkedIn hand it limited OAuth tokens
+  (publish + insights only). Revoke them any time in Facebook > Settings > Business integrations, or LinkedIn > Settings > Data privacy.
+- Tokens and app secrets are encrypted in the database with AES-256-GCM; the key (`TOKEN_ENC_KEY`) lives only on Vercel.
+- Sign-in needs the password **and** a TOTP code; 5 misses close the login for 15 minutes (doubling after that).
+- **Locked mode** (default): without `UI_ENABLED=1` every page, the login and the connect routes return 404.
+  Only `/api/mcp/<secret>` (the Claude connector) and `/api/cron/*` (run due work) answer.
+  Turn the UI on in Vercel only while connecting accounts, then remove the variable and redeploy.

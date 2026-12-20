@@ -1,7 +1,8 @@
 import { getSetting, setSettings } from "./settings";
+import { newTotpSecret, verifyTotp } from "./totp";
 
 export const SESSION_COOKIE = "sp_session";
-const MAX_AGE_S = 60 * 60 * 24 * 30;
+const MAX_AGE_S = 60 * 60 * 24 * 7;
 const enc = new TextEncoder();
 
 function b64url(buf: ArrayBuffer | Uint8Array): string {
@@ -77,3 +78,70 @@ export async function verifySessionToken(token: string | undefined): Promise<boo
 export const sessionCookieOptions = {
   httpOnly: true, secure: true, sameSite: "lax" as const, path: "/", maxAge: MAX_AGE_S,
 };
+
+/** Signs every existing session out (used after 2FA is switched on). */
+export async function rotateSessionSecret(): Promise<void> {
+  await setSettings({ session_secret: randomString() });
+}
+
+// ---------- Two-factor (TOTP) ----------
+
+export async function isTotpSet(): Promise<boolean> {
+  return !!(await getSetting("totp_secret"));
+}
+
+/** The secret shown as a QR code until the first valid code confirms it. */
+export async function pendingTotpSecret(): Promise<string> {
+  const existing = await getSetting("totp_pending");
+  if (existing) return existing;
+  const s = newTotpSecret();
+  await setSettings({ totp_pending: s });
+  return s;
+}
+
+async function acceptCode(secret: string, code: string): Promise<boolean> {
+  const stepUsed = await verifyTotp(secret, code);
+  if (stepUsed === null) return false;
+  const last = Number((await getSetting("totp_last_step")) || 0);
+  if (stepUsed <= last) return false; // each code works once
+  await setSettings({ totp_last_step: String(stepUsed) });
+  return true;
+}
+
+export async function confirmTotp(code: string): Promise<boolean> {
+  const pending = await getSetting("totp_pending");
+  if (!pending || !(await acceptCode(pending, code))) return false;
+  await setSettings({ totp_secret: pending, totp_pending: "" });
+  return true;
+}
+
+export async function checkTotp(code: string): Promise<boolean> {
+  const secret = await getSetting("totp_secret");
+  return !!secret && acceptCode(secret, code);
+}
+
+// ---------- Brute-force lockout ----------
+// One person uses this app, so failed sign-ins are counted globally. After 5 misses the login
+// closes for 15 minutes, doubling with every further miss (capped at 24 h).
+
+type Guard = { fails: number; until: number };
+
+async function guard(): Promise<Guard> {
+  try { return JSON.parse((await getSetting("login_guard")) || "") as Guard; } catch { return { fails: 0, until: 0 }; }
+}
+
+export async function lockedForSeconds(): Promise<number> {
+  const g = await guard();
+  return Math.max(0, Math.ceil((g.until - Date.now()) / 1000));
+}
+
+export async function recordLoginFailure(): Promise<void> {
+  const g = await guard();
+  const fails = g.fails + 1;
+  const until = fails >= 5 ? Date.now() + Math.min(15 * 60_000 * 2 ** (fails - 5), 24 * 3600_000) : g.until;
+  await setSettings({ login_guard: JSON.stringify({ fails, until }) });
+}
+
+export async function recordLoginSuccess(): Promise<void> {
+  await setSettings({ login_guard: JSON.stringify({ fails: 0, until: 0 }) });
+}

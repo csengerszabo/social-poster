@@ -1,4 +1,4 @@
-import { db, MEDIA_BUCKET_NAME, type Account, type Post } from "./db";
+import { db, MEDIA_BUCKET_NAME, unsealAccount, type Account, type Post } from "./db";
 import { GraphError, fbPublish, igContainerStatus, igCreateContainer, igPublish } from "./meta";
 import { linkedinPublish } from "./linkedin";
 
@@ -54,7 +54,7 @@ export async function runPublisher(budgetMs = 45_000): Promise<RunReport> {
 async function getAccount(id: string): Promise<Account> {
   const { data, error } = await db().from("accounts").select("*").eq("id", id).single();
   if (error || !data) throw new GraphError("The account for this post is no longer connected.");
-  return data as Account;
+  return unsealAccount(data as Account);
 }
 
 async function step(post: Post, report: RunReport) {

@@ -12,7 +12,7 @@ const NET = { instagram: ["IG", "Instagram"], facebook: ["f", "Facebook"], linke
 async function mcpKey(): Promise<string> {
   let key = await getSetting("mcp_key");
   if (!key) {
-    key = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join("");
+    key = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
     await setSettings({ mcp_key: key });
   }
   return key;

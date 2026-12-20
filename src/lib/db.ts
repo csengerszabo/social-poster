@@ -38,3 +38,9 @@ export interface Post {
 export const PUBLIC_ACCOUNT_FIELDS = "id,network,remote_id,name,username,picture_url,connected_at,token_expires_at";
 
 export const MEDIA_BUCKET_NAME = "media";
+
+/** Accounts come out of the database with the token encrypted; call this before using it. */
+export async function unsealAccount<T extends { access_token: string }>(a: T): Promise<T> {
+  const { open } = await import("./secretbox");
+  return { ...a, access_token: await open(a.access_token) };
+}

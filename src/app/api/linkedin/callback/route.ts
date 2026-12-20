@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { linkedinExchange, linkedinProfile } from "@/lib/linkedin";
+import { seal } from "@/lib/secretbox";
 
 export async function GET(req: NextRequest) {
   const url = req.nextUrl;
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest) {
     const me = await linkedinProfile(token);
     const { error } = await db().from("accounts").upsert({
       id: `linkedin:${me.sub}`, network: "linkedin", remote_id: me.sub, name: me.name, username: null,
-      picture_url: me.picture ?? null, page_id: null, access_token: token, token_expires_at: expiresAt.toISOString(),
+      picture_url: me.picture ?? null, page_id: null, access_token: await seal(token), token_expires_at: expiresAt.toISOString(),
       updated_at: new Date().toISOString(),
     }, { onConflict: "id" });
     if (error) throw new Error(error.message);

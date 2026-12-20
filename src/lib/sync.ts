@@ -1,4 +1,4 @@
-import { db, type Account } from "./db";
+import { db, unsealAccount, type Account } from "./db";
 import { env } from "./env";
 import { graph } from "./meta";
 import { dayKey, zonedToUtc } from "./time";
@@ -11,7 +11,8 @@ export async function syncAll(): Promise<string[]> {
   const { data: accounts, error } = await db().from("accounts").select("*");
   if (error) throw new Error(error.message);
   const notes: string[] = [];
-  for (const a of (accounts || []) as Account[]) {
+  for (const raw of (accounts || []) as Account[]) {
+    const a = await unsealAccount(raw);
     try {
       if (a.network === "instagram") notes.push(...(await syncInstagram(a)));
       else if (a.network === "facebook") notes.push(...(await syncFacebook(a)));

@@ -47,7 +47,6 @@ export async function graph<T = any>(
 export const META_SCOPES = [
   "pages_show_list",
   "pages_read_engagement",
-  "pages_read_user_content",
   "pages_manage_posts",
   "pages_manage_engagement",
   "read_insights",

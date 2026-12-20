@@ -278,7 +278,9 @@ const handler = createMcpHandler((server) => {
 async function guarded(req: Request, ctx: { params: Promise<{ key: string }> }) {
   const { key } = await ctx.params;
   const expected = await getSetting("mcp_key");
-  if (!expected || key.length !== expected.length || key !== expected) {
+  let diff = expected && key.length === expected.length ? 0 : 1;
+  if (!diff) for (let i = 0; i < key.length; i++) diff |= key.charCodeAt(i) ^ expected!.charCodeAt(i);
+  if (diff) {
     return new Response("Not found", { status: 404 });
   }
   return handler(req);
