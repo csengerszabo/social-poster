@@ -1,4 +1,6 @@
 import { db, unsealAccount, type Account } from "./db";
+import { igRefresh } from "./instagram";
+import { seal } from "./secretbox";
 import { env } from "./env";
 import { graph } from "./meta";
 import { dayKey, zonedToUtc } from "./time";
@@ -12,8 +14,9 @@ export async function syncAll(): Promise<string[]> {
   if (error) throw new Error(error.message);
   const notes: string[] = [];
   for (const raw of (accounts || []) as Account[]) {
-    const a = await unsealAccount(raw);
+    let a = await unsealAccount(raw);
     try {
+      a = await refreshIfNeeded(a);
       if (a.network === "instagram") notes.push(...(await syncInstagram(a)));
       else if (a.network === "facebook") notes.push(...(await syncFacebook(a)));
       // LinkedIn only shares personal-post stats with approved partners, so there is nothing to sync.
@@ -192,4 +195,14 @@ async function syncFacebook(a: Account): Promise<string[]> {
     }, { onConflict: "remote_id" });
   }
   return notes;
+}
+
+/** Instagram Login tokens last 60 days; renew them once they are a few days old so they never lapse. */
+async function refreshIfNeeded(a: Account): Promise<Account> {
+  if (a.network !== "instagram" || a.page_id || !a.access_token.startsWith("IG")) return a;
+  const expires = a.token_expires_at ? new Date(a.token_expires_at).getTime() : 0;
+  if (expires - Date.now() > 50 * 86_400_000) return a;
+  const { token, expiresAt } = await igRefresh(a.access_token);
+  await db().from("accounts").update({ access_token: await seal(token), token_expires_at: expiresAt.toISOString() }).eq("id", a.id);
+  return { ...a, access_token: token, token_expires_at: expiresAt.toISOString() };
 }

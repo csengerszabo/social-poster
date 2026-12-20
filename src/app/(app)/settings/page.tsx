@@ -20,10 +20,12 @@ async function mcpKey(): Promise<string> {
 
 export default async function Settings({ searchParams }: { searchParams: Promise<{ connected?: string; error?: string }> }) {
   const { connected, error } = await searchParams;
-  const [accounts, metaId, metaSecret, liId, liSecret, key] = await Promise.all([
+  const [accounts, metaId, metaSecret, liId, liSecret, key, igId, igSecret] = await Promise.all([
     listAccounts(), getSetting("meta_app_id"), getSetting("meta_app_secret"),
     getSetting("linkedin_client_id"), getSetting("linkedin_client_secret"), mcpKey(),
+    getSetting("ig_app_id"), getSetting("ig_app_secret"),
   ]);
+  const igReady = !!(igId && igSecret);
   const metaReady = !!(metaId && metaSecret);
   const liReady = !!(liId && liSecret);
   const base = env.appUrl;
@@ -64,6 +66,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           </table>
         )}
         <div className="row" style={{ marginTop: "1rem" }}>
+          {igReady ? <a className="btn primary" href="/api/instagram/connect">Connect Instagram (no Page needed)</a>
+            : <span className="muted small">Instagram login: add the Instagram app ID below first.</span>}
           {metaReady ? <a className="btn primary" href="/api/meta/connect">Connect Instagram + Facebook Pages</a>
             : <span className="muted small">Instagram/Facebook: add the Meta app below first.</span>}
           {liReady ? <a className="btn primary" href="/api/linkedin/connect">Connect LinkedIn</a>
@@ -88,6 +92,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
               <label>App ID</label><input name="meta_app_id" placeholder={metaId || ""} />
               <label>App secret</label><input name="meta_app_secret" type="password" placeholder={metaSecret ? "•••••• saved" : ""} autoComplete="off" />
               <p className="muted small">Redirect URI: <code>{base}/api/meta/callback</code><br />Privacy policy: <code>{base}/privacy</code></p>
+            </div>
+            <div>
+              <h2 style={{ marginTop: ".5rem" }}>Instagram login {igReady && <span className="badge published">saved</span>}</h2>
+              <label>Instagram app ID</label><input name="ig_app_id" placeholder={igId || ""} />
+              <label>Instagram app secret</label><input name="ig_app_secret" type="password" placeholder={igSecret ? "•••••• saved" : ""} autoComplete="off" />
+              <p className="muted small">Meta app &gt; Use cases &gt; Instagram API &gt; API setup with Instagram login. Redirect URL: <code>{base}/api/instagram/callback</code></p>
             </div>
             <div>
               <h2 style={{ marginTop: ".5rem" }}>LinkedIn {liReady && <span className="badge published">saved</span>}</h2>

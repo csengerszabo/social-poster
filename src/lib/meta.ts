@@ -25,7 +25,8 @@ export async function graph<T = any>(
   path: string,
   opts: { method?: "GET" | "POST" | "DELETE"; params?: Params; token?: string; host?: string } = {},
 ): Promise<T> {
-  const { method = "GET", params = {}, token, host = "graph.facebook.com" } = opts;
+  // Tokens from Instagram Login ("IG…") only work on graph.instagram.com.
+  const { method = "GET", params = {}, token, host = token?.startsWith("IG") ? "graph.instagram.com" : "graph.facebook.com" } = opts;
   const all = encode({ ...params, access_token: token });
   const url = `https://${host}/${env.graphVersion}/${path.replace(/^\//, "")}`;
   const res = method === "GET"
