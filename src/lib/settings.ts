@@ -19,6 +19,11 @@ const SECRET: ReadonlySet<SettingKey> = new Set<SettingKey>([
 let cache: { at: number; values: Record<string, unknown> } | null = null;
 const TTL_MS = 30_000;
 
+/** Forget cached values (another server instance may have just changed them). */
+export function dropSettingsCache(): void {
+  cache = null;
+}
+
 export async function getSettings(): Promise<Record<string, unknown>> {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.values;
   const { data, error } = await db().from("app_settings").select("key,value");

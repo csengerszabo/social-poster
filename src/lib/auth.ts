@@ -1,4 +1,4 @@
-import { getSetting, setSettings } from "./settings";
+import { dropSettingsCache, getSetting, setSettings } from "./settings";
 import { newTotpSecret, verifyTotp } from "./totp";
 
 export const SESSION_COOKIE = "sp_session";
@@ -71,8 +71,11 @@ export async function verifySessionToken(token: string | undefined): Promise<boo
   const [exp, sig] = token.split(".");
   if (!exp || !sig || Number(exp) < Date.now() / 1000) return false;
   const secret = await getSetting("session_secret");
-  if (!secret) return false;
-  return safeEqual(sig, await hmac(exp, secret));
+  if (secret && safeEqual(sig, await hmac(exp, secret))) return true;
+  // The secret may have been rotated by another instance within the cache window: re-read once.
+  dropSettingsCache();
+  const fresh = await getSetting("session_secret");
+  return !!fresh && fresh !== secret && safeEqual(sig, await hmac(exp, fresh));
 }
 
 export const sessionCookieOptions = {
@@ -87,6 +90,8 @@ export async function rotateSessionSecret(): Promise<void> {
 // ---------- Two-factor (TOTP) ----------
 
 export async function isTotpSet(): Promise<boolean> {
+  if (await getSetting("totp_secret")) return true;
+  dropSettingsCache(); // "not set" must never come from a stale cache, or pages bounce between each other
   return !!(await getSetting("totp_secret"));
 }
 
