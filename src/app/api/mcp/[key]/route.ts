@@ -8,7 +8,7 @@ import { getSetting } from "@/lib/settings";
 import { syncAll } from "@/lib/sync";
 import { dayKey, formatDateTime, utcToZonedInput, zonedParts, zonedToUtc } from "@/lib/time";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 
 /**

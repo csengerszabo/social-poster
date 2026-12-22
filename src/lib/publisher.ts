@@ -5,7 +5,7 @@ import { ytPublish } from "./youtube";
 import { ttStatus, ttUpload } from "./tiktok";
 
 const MAX_ATTEMPTS = 3;
-const LOCK_MS = 3 * 60_000;
+const LOCK_MS = 8 * 60_000; // longer than the longest run (video uploads to YouTube/TikTok)
 const CONTAINER_TIMEOUT_MS = 30 * 60_000;
 
 export interface RunReport { started: number; published: number; failed: number; waiting: number; notes: string[] }

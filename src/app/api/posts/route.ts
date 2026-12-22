@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createPosts, InputError, type CreateInput } from "@/lib/posts";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function POST(req: Request) {
   const body = (await req.json()) as CreateInput & { facebookCaption?: string };

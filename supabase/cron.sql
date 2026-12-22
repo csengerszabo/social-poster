@@ -3,5 +3,5 @@ select cron.unschedule('social-poster-publish') where exists (select 1 from cron
 select cron.schedule(
   'social-poster-publish',
   '* * * * *',
-  $$ select net.http_post(url := 'APP_URL/api/cron/publish', body := '{}'::jsonb, timeout_milliseconds := 60000) $$
+  $$ select net.http_post(url := 'APP_URL/api/cron/publish', body := '{}'::jsonb, timeout_milliseconds := 300000) $$
 );
