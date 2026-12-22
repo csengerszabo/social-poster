@@ -13,7 +13,7 @@ export function db(): SupabaseClient {
   return client;
 }
 
-export type Network = "instagram" | "facebook" | "linkedin";
+export type Network = "instagram" | "facebook" | "linkedin" | "youtube" | "tiktok";
 export type PostType = "REELS" | "FEED" | "CAROUSEL" | "STORIES" | "TEXT";
 export type PostStatus = "draft" | "scheduled" | "processing" | "published" | "failed";
 
@@ -27,7 +27,7 @@ export interface Account {
 
 export interface Post {
   id: string; group_id: string; account_id: string; network: Network; post_type: PostType;
-  caption: string; first_comment: string; collaborators: string[]; share_to_feed: boolean;
+  title: string; caption: string; first_comment: string; collaborators: string[]; share_to_feed: boolean;
   media: MediaItem[]; cover_url: string | null; scheduled_at: string; status: PostStatus;
   container_id: string | null; remote_id: string | null; permalink: string | null;
   error: string | null; attempts: number; locked_until: string | null; published_at: string | null;

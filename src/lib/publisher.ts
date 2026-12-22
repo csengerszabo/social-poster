@@ -1,6 +1,8 @@
 import { db, MEDIA_BUCKET_NAME, unsealAccount, type Account, type Post } from "./db";
 import { GraphError, fbPublish, igContainerStatus, igCreateContainer, igPublish } from "./meta";
 import { linkedinPublish } from "./linkedin";
+import { ytPublish } from "./youtube";
+import { ttStatus, ttUpload } from "./tiktok";
 
 const MAX_ATTEMPTS = 3;
 const LOCK_MS = 3 * 60_000;
@@ -60,10 +62,30 @@ async function getAccount(id: string): Promise<Account> {
 async function step(post: Post, report: RunReport) {
   const account = await getAccount(post.account_id);
 
-  if (post.network === "facebook" || post.network === "linkedin") {
+  if (post.network === "facebook" || post.network === "linkedin" || post.network === "youtube") {
     report.started++;
-    const r = post.network === "facebook" ? await fbPublish(account, post) : await linkedinPublish(account, post);
+    const r = post.network === "facebook" ? await fbPublish(account, post)
+      : post.network === "linkedin" ? await linkedinPublish(account, post) : await ytPublish(account, post);
     if (r.state === "published") await markPublished(post, r.remoteId, r.permalink, report);
+    return;
+  }
+
+  if (post.network === "tiktok") {
+    // Upload on the first run, then wait until TikTok has put the draft in the inbox.
+    if (post.status === "scheduled" || !post.container_id) {
+      report.started++;
+      const publishId = await ttUpload(account, post);
+      await db().from("posts").update({
+        status: "processing", container_id: publishId, locked_until: null, updated_at: new Date().toISOString(),
+      }).eq("id", post.id);
+      report.waiting++;
+      return;
+    }
+    const s = await ttStatus(account, post.container_id);
+    if (s === "done") await markPublished(post, post.container_id, null, report);
+    else if (typeof s === "object") throw new GraphError(`TikTok rejected the video: ${s.failed}`);
+    else if (Date.now() - new Date(post.updated_at).getTime() > CONTAINER_TIMEOUT_MS) throw new GraphError("TikTok took more than 30 minutes to process the video.");
+    else { await db().from("posts").update({ locked_until: null }).eq("id", post.id); report.waiting++; }
     return;
   }
 

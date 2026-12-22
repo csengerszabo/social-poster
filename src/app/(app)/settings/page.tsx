@@ -7,7 +7,7 @@ import { formatDateTime } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
-const NET = { instagram: ["IG", "Instagram"], facebook: ["f", "Facebook"], linkedin: ["in", "LinkedIn"] } as const;
+const NET = { instagram: ["IG", "Instagram"], facebook: ["f", "Facebook"], linkedin: ["in", "LinkedIn"], youtube: ["YT", "YouTube"], tiktok: ["TT", "TikTok"] } as const;
 
 async function mcpKey(): Promise<string> {
   let key = await getSetting("mcp_key");
@@ -26,6 +26,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     getSetting("ig_app_id"), getSetting("ig_app_secret"),
   ]);
   const igReady = !!(igId && igSecret);
+  const [gId, gSecret, ttKey, ttSecret] = await Promise.all([
+    getSetting("google_client_id"), getSetting("google_client_secret"),
+    getSetting("tiktok_client_key"), getSetting("tiktok_client_secret"),
+  ]);
+  const ytReady = !!(gId && gSecret);
+  const ttReady = !!(ttKey && ttSecret);
   const metaReady = !!(metaId && metaSecret);
   const liReady = !!(liId && liSecret);
   const base = env.appUrl;
@@ -68,6 +74,10 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <div className="row" style={{ marginTop: "1rem" }}>
           {igReady ? <a className="btn primary" href="/api/instagram/connect">Connect Instagram (no Page needed)</a>
             : <span className="muted small">Instagram login: add the Instagram app ID below first.</span>}
+          {ytReady ? <a className="btn primary" href="/api/youtube/connect">Connect YouTube</a>
+            : <span className="muted small">YouTube: add the Google app below first.</span>}
+          {ttReady ? <a className="btn primary" href="/api/tiktok/connect">Connect TikTok</a>
+            : <span className="muted small">TikTok: add the TikTok app below first.</span>}
           {metaReady ? <a className="btn primary" href="/api/meta/connect">Connect Instagram + Facebook Pages</a>
             : <span className="muted small">Instagram/Facebook: add the Meta app below first.</span>}
           {liReady ? <a className="btn primary" href="/api/linkedin/connect">Connect LinkedIn</a>
@@ -100,6 +110,18 @@ export default async function Settings({ searchParams }: { searchParams: Promise
               <p className="muted small">Meta app &gt; Use cases &gt; Instagram API &gt; API setup with Instagram login. Redirect URL: <code>{base}/api/instagram/callback</code></p>
             </div>
             <div>
+              <h2 style={{ marginTop: ".5rem" }}>YouTube (Google) {ytReady && <span className="badge published">saved</span>}</h2>
+              <label>OAuth client ID</label><input name="google_client_id" placeholder={gId || ""} />
+              <label>OAuth client secret</label><input name="google_client_secret" type="password" placeholder={gSecret ? "•••••• saved" : ""} autoComplete="off" />
+              <p className="muted small">Google Cloud &gt; APIs &amp; Services &gt; Credentials &gt; Web client. Redirect URI: <code>{base}/api/youtube/callback</code></p>
+            </div>
+            <div>
+              <h2 style={{ marginTop: ".5rem" }}>TikTok {ttReady && <span className="badge published">saved</span>}</h2>
+              <label>Client key</label><input name="tiktok_client_key" placeholder={ttKey || ""} />
+              <label>Client secret</label><input name="tiktok_client_secret" type="password" placeholder={ttSecret ? "•••••• saved" : ""} autoComplete="off" />
+              <p className="muted small">developers.tiktok.com &gt; your app (Sandbox is fine) &gt; Login Kit + Content Posting API. Redirect URI: <code>{base}/api/tiktok/callback</code></p>
+            </div>
+            <div>
               <h2 style={{ marginTop: ".5rem" }}>LinkedIn {liReady && <span className="badge published">saved</span>}</h2>
               <label>Client ID</label><input name="linkedin_client_id" placeholder={liId || ""} />
               <label>Client secret</label><input name="linkedin_client_secret" type="password" placeholder={liSecret ? "•••••• saved" : ""} autoComplete="off" />
@@ -123,8 +145,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <div className="card">
         <h2>TikTok</h2>
         <p className="muted small">
-          TikTok only lets audited public apps post publicly, so schedule TikToks in{" "}
-          <a href="https://www.tiktok.com/tiktokstudio/upload" target="_blank" rel="noreferrer">TikTok Studio</a> on desktop.
+          Scheduled TikToks arrive as drafts in your TikTok app inbox at the scheduled time (TikTok only lets audited apps post directly).
+          Open the notification, add the caption and tap Post. At most 5 unfinished drafts per day.
         </p>
       </div>
     </>

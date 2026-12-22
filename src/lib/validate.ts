@@ -32,6 +32,10 @@ export function validateFor(network: Network, p: Pick<PostInput, "postType" | "c
     if (p.postType === "FEED" && (images !== 1 || videos)) errs.push("A feed post needs exactly one photo (use Reel for a video).");
     if (p.postType === "CAROUSEL" && (p.media.length < 2 || p.media.length > 10)) errs.push("A carousel needs 2 to 10 photos or videos.");
     if (p.postType === "STORIES" && p.media.length !== 1) errs.push("A story needs exactly one photo or video.");
+  } else if (network === "youtube" || network === "tiktok") {
+    const name = network === "youtube" ? "YouTube" : "TikTok";
+    if (videos !== 1 || images) errs.push(`${name} needs exactly one video.`);
+    if (network === "youtube" && p.caption.length > 5000) errs.push("YouTube descriptions can be at most 5,000 characters.");
   } else if (network === "linkedin") {
     if (p.caption.length > 3000) errs.push("LinkedIn posts can be at most 3,000 characters.");
     if (videos > 1 || (videos && images)) errs.push("LinkedIn posts can have one video, or up to 20 photos.");

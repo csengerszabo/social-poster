@@ -154,7 +154,7 @@ export default function PostForm({ accounts, initial, editing }: { accounts: Acc
             <label key={a.id} className="inline">
               <input type="checkbox" disabled={editing} checked={accountIds.includes(a.id)}
                 onChange={(e) => setAccountIds((ids) => (e.target.checked ? [...ids, a.id] : ids.filter((x) => x !== a.id)))} />
-              <span className={`net ${a.network}`}>{({ instagram: "IG", facebook: "f", linkedin: "in" } as Record<string, string>)[a.network]}</span>
+              <span className={`net ${a.network}`}>{({ instagram: "IG", facebook: "f", linkedin: "in", youtube: "YT", tiktok: "TT" } as Record<string, string>)[a.network]}</span>
               {a.username ? `@${a.username}` : a.name}
             </label>
           ))}

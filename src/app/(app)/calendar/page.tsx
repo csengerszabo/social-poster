@@ -45,7 +45,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
             {(byDay[d] || []).map((p) => (
               <Link key={p.id} className="p" href={p.status === "published" && p.permalink ? p.permalink : `/posts/${p.id}`}
                 title={`${p.status}: ${p.caption.slice(0, 120)}`}>
-                <span className={`net ${p.network}`}>{({ instagram: "IG", facebook: "f", linkedin: "in" } as Record<string, string>)[p.network]}</span>
+                <span className={`net ${p.network}`}>{({ instagram: "IG", facebook: "f", linkedin: "in", youtube: "YT", tiktok: "TT" } as Record<string, string>)[p.network]}</span>
                 <span>{utcToZonedInput(p.scheduled_at, tz).slice(11)}</span>
                 {p.status !== "scheduled" && <span className={`badge ${p.status}`} style={{ fontSize: ".6rem", padding: "0 .3rem" }}>{p.status}</span>}
                 <span className="muted">{p.caption.slice(0, 40)}</span>

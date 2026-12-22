@@ -10,11 +10,13 @@ export type SettingKey =
   | "meta_app_id" | "meta_app_secret" | "meta_config_id"
   | "linkedin_client_id" | "linkedin_client_secret" | "mcp_key"
   | "totp_secret" | "totp_pending" | "totp_last_step" | "login_guard"
-  | "ig_app_id" | "ig_app_secret";
+  | "ig_app_id" | "ig_app_secret"
+  | "google_client_id" | "google_client_secret" | "tiktok_client_key" | "tiktok_client_secret";
 
 /** Stored encrypted (see secretbox.ts); everything else is not secret. */
 const SECRET: ReadonlySet<SettingKey> = new Set<SettingKey>([
   "session_secret", "meta_app_secret", "linkedin_client_secret", "mcp_key", "totp_secret", "totp_pending", "ig_app_secret",
+  "google_client_secret", "tiktok_client_secret",
 ]);
 
 let cache: { at: number; values: Record<string, unknown> } | null = null;

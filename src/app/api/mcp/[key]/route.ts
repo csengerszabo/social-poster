@@ -126,7 +126,8 @@ const handler = createMcpHandler((server) => {
     title: "Schedule a post",
     description:
       "Creates one post per account. Instagram types: REELS (1 video), FEED (1 photo), CAROUSEL (2-10 items), STORIES (1 item). " +
-      "Facebook and LinkedIn get a normal photo/video/text post whatever the type. Collaborators are Instagram usernames (max 3). " +
+      "Facebook and LinkedIn get a normal photo/video/text post whatever the type. YouTube and TikTok need exactly one video (a vertical video under 3 minutes becomes a YouTube Short). " +
+      "TikTok receives the video as a DRAFT in the TikTok app inbox (TikTok only lets unaudited apps post drafts): the user adds the caption and taps Post there; max 5 unfinished drafts per day. Collaborators are Instagram usernames (max 3). " +
       "Media are URLs (from create_upload_url/import_media, or any public link, which is imported automatically). " +
       "action: schedule (default), draft, or now (publish immediately).",
     inputSchema: z.object({
@@ -135,6 +136,8 @@ const handler = createMcpHandler((server) => {
       caption: z.string().default(""),
       caption_facebook: z.string().optional(),
       caption_linkedin: z.string().optional(),
+      caption_youtube: z.string().optional().describe("YouTube description (defaults to caption)."),
+      title: z.string().optional().describe("YouTube video title, max 100 characters (defaults to the caption's first line)."),
       media: z.array(z.string()).default([]),
       cover_url: z.string().optional().describe("Reel cover image URL (Instagram)."),
       collaborators: z.array(z.string()).optional(),
@@ -152,7 +155,8 @@ const handler = createMcpHandler((server) => {
       if (a.action !== "now" && !a.when) throw new Error("Give `when` (Budapest time) or use action \"now\".");
       const r = await createPosts({
         accountIds, postType: a.type, caption: a.caption,
-        captions: { facebook: a.caption_facebook, linkedin: a.caption_linkedin },
+        captions: { facebook: a.caption_facebook, linkedin: a.caption_linkedin, youtube: a.caption_youtube },
+        title: a.title,
         firstComment: a.first_comment, collaborators: a.collaborators, shareToFeed: a.share_to_feed,
         media, coverUrl: cover, scheduledLocal: a.when ? toLocal(a.when) : undefined, action: a.action,
       });

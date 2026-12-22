@@ -10,6 +10,8 @@ export interface CreateInput {
   accountIds: string[];
   postType: PostType;
   caption: string;
+  /** YouTube video title (defaults to the caption's first line). */
+  title?: string;
   /** Optional per-network caption overrides. */
   captions?: Partial<Record<Network, string>>;
   firstComment?: string;
@@ -27,6 +29,7 @@ export class InputError extends Error {}
 /** The post type each network actually receives for a requested type. */
 export function typeFor(network: Network, requested: PostType, hasMedia: boolean): PostType {
   if (network === "instagram") return requested;
+  if (network === "youtube" || network === "tiktok") return "REELS";
   return hasMedia ? "FEED" : "TEXT";
 }
 
@@ -47,7 +50,7 @@ export async function createPosts(input: CreateInput): Promise<{ ids: string[]; 
   }
 
   const errors: string[] = [];
-  const label = (n: Network) => ({ instagram: "Instagram", facebook: "Facebook", linkedin: "LinkedIn" })[n];
+  const label = (n: Network) => ({ instagram: "Instagram", facebook: "Facebook", linkedin: "LinkedIn", youtube: "YouTube", tiktok: "TikTok" })[n];
   for (const a of found) {
     const caption = input.captions?.[a.network]?.trim() ? input.captions[a.network]! : input.caption;
     const errs = validateFor(a.network, { postType: typeFor(a.network, input.postType, input.media.length > 0), caption, media: input.media, collaborators });
@@ -64,8 +67,9 @@ export async function createPosts(input: CreateInput): Promise<{ ids: string[]; 
     account_id: a.id,
     network: a.network,
     post_type: typeFor(a.network, input.postType, input.media.length > 0),
+    title: a.network === "youtube" ? (input.title || "").trim().slice(0, 100) : "",
     caption: input.captions?.[a.network]?.trim() ? input.captions[a.network]! : input.caption,
-    first_comment: a.network === "linkedin" ? "" : input.firstComment || "",
+    first_comment: ["instagram", "facebook"].includes(a.network) ? input.firstComment || "" : "",
     collaborators: a.network === "instagram" ? collaborators : [],
     share_to_feed: input.shareToFeed ?? true,
     media: input.media,

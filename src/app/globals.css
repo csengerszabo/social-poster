@@ -58,6 +58,8 @@ label.inline input { width: auto; }
 .net.instagram { background: var(--ig); }
 .net.facebook { background: var(--fb); }
 .net.linkedin { background: #0a66c2; }
+.net.youtube { background: #ff0033; }
+.net.tiktok { background: #111; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: .55rem .5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
 th { font-size: .8rem; color: var(--text-2); font-weight: 600; }

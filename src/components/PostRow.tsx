@@ -15,7 +15,7 @@ export default function PostRow({ post, account }: { post: PostLite; account?: A
       </td>
       <td>
         <div className="row" style={{ gap: ".4rem" }}>
-          <span className={`net ${post.network}`}>{({ instagram: "IG", facebook: "f", linkedin: "in" } as Record<string, string>)[post.network]}</span>
+          <span className={`net ${post.network}`}>{({ instagram: "IG", facebook: "f", linkedin: "in", youtube: "YT", tiktok: "TT" } as Record<string, string>)[post.network]}</span>
           <strong>{formatDateTime(post.scheduled_at, env.timezone)}</strong>
           <span className="muted small">{TYPE[post.post_type]}{account ? ` · ${account.username ? "@" + account.username : account.name}` : ""}</span>
         </div>
